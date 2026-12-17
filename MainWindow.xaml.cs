@@ -54,7 +54,14 @@ public partial class MainWindow : Window
         _engine.PreviewUpdated += OnPreviewUpdated;
         _engine.Failed += OnEngineFailed;
 
+        // Startzeilen (z. B. "CamCast x.y.z gestartet") wurden geschrieben,
+        // bevor dieses Fenster abonniert hat – einmal nachtragen, dann abonnieren.
+        var buffered = AppLog.RecentLines;
         AppLog.LineAdded += OnLogLine;
+        foreach (var line in buffered)
+            OnLogLine(line);
+
+        TxtVersion.Text = $"Version {AppLog.AppVersion}";
 
         CmbCamera.SelectionChanged += OnCameraSelectionChanged;
 
@@ -470,7 +477,10 @@ public partial class MainWindow : Window
                         PreviewImage.Source = _previewBitmap;
                     }
 
-                    _previewBitmap.WritePixels(new Int32Rect(0, 0, width, height), buffer, stride * height, 0);
+                    // WPF erwartet hier die Bytes pro Zeile der Quelle (also "stride"),
+                    // nicht die gesamte Puffergröße – sonst wirft WritePixels eine
+                    // ArgumentException, die still verschluckt würde (Vorschau bliebe leer).
+                    _previewBitmap.WritePixels(new Int32Rect(0, 0, width, height), buffer, stride, 0);
                 }
             }
             catch

@@ -18,6 +18,20 @@ public partial class App : Application
 
         base.OnStartup(e);
 
+        // Nur eine GUI-Instanz pro Windows-Sitzung. Ein zweiter Start holt die
+        // laufende Instanz in den Vordergrund und beendet sich, statt doppelt
+        // aufzuzeichnen / doppelt zu senden. Headless-Diagnose-Modi (--list-sources,
+        // --probe) sind ausgenommen: sie beenden sich sofort und senden nichts.
+        if (!IsHeadlessMode && !SingleInstance.TryAcquire())
+        {
+            AppLog.Info($"Zweite Instanz erkannt (CamCast {AppLog.AppVersion}) – aktiviere laufende Instanz und beende mich.");
+            SingleInstance.ActivateExistingInstance();
+            Shutdown();
+            return;
+        }
+
+        AppLog.Info($"CamCast {AppLog.AppVersion} gestartet (PID {Environment.ProcessId}, {Environment.ProcessPath}).");
+
         NdiNative.TryLoad(out var loadError);
         if (loadError is not null)
             AppLog.Warn("NDI-Runtime: " + loadError);
@@ -60,6 +74,10 @@ public partial class App : Application
 
     private static bool HasArg(string value) =>
         StartupArgs.Any(a => string.Equals(a, value, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Headless-Diagnose-Modi, die bewusst neben einer GUI-Instanz laufen dürfen.</summary>
+    private static bool IsHeadlessMode =>
+        HasArg("--list-sources") || HasArg("--probe");
 
     private static void RunListSources()
     {

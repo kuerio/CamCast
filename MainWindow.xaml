@@ -88,6 +88,12 @@
                     <Run Text="." />
                 </TextBlock>
 
+                <TextBlock x:Name="TxtVersion"
+                           FontSize="11"
+                           Foreground="#FF6B7280"
+                           Margin="2,6,2,0"
+                           Text="" />
+
             </StackPanel>
         </ScrollViewer>
 
